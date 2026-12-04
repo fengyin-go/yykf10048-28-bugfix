@@ -168,7 +168,19 @@ async function submitCreate() {
 async function runAction(action: string, row: EntryRow) {
   errorMessage.value = ''
   try {
-    const result = await applyAction(meta.key, Number(row.id), action)
+    const options: { remark?: string; executor?: string } = {}
+    if (action === '撤回记录') {
+      // 撤回必须带上实际原因，死信要保留真实撤回原因才能继续续办。
+      const reason = window.prompt('请输入撤回原因', '')?.trim()
+      if (!reason) return
+      options.remark = reason
+    }
+    if (action === '死信确认') {
+      // 接手执行器可在确认接管时登记，重连后按原交接回执取得同一凭据。
+      const executor = window.prompt('请输入接手执行器（可留空待指派）', '')?.trim()
+      if (executor) options.executor = executor
+    }
+    const result = await applyAction(meta.key, Number(row.id), action, options)
     if (!result.ok) throw new Error(result.message)
     await reload()
   } catch (error) {
